@@ -91,3 +91,32 @@ The correct keys/values and errors were given so everything works as intended.
 Next session, I'm going to start implementing insert.
 I think I'll keep it simple and avoid splitting for now.
 Insertion alone should be enough work for a single session.
+
+# Session 3
+### 12-2-2026 1:32 PM
+This session, I'll implement insertion without splitting for now.
+Insert has 2 cases to handle without splitting.
+
+#### Case 1:
+The root id is 0 when the tree is empty, so I'll follow these steps:
+1. Put the first node in block 1
+2. Add the key and value to it
+3. Update the header's root id to 1
+4. Update the next block id to 2
+
+#### Case 2:
+If the root has room, I'll follow these steps:
+1. Read the root
+2. Find the correct sorted area for the key and value and place them there
+3. Write the updated information back to the root
+
+The tree will be at most one node, so I don't have to worry about child pointers for now.
+In the case that the node has 19 keys, I'll print an error.
+I'll replace this error with splitting later on.
+
+I'm not sure what I'll do if a key already exists yet.
+I assume I will just overwrite the matching key with the new value.
+Keeping the header in sync, I imagine, will be the most difficult part.
+
+I'll test the insert command by randomly inserting keys then searching for each of them.
+I'll also insert 19 keys to ensure the 20th returns an error.
