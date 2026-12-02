@@ -146,3 +146,26 @@ Everything works as intended.
 Next session, I want to implement insertion with splitting.
 I expect this to be even more difficult than session 2.
 Turning 1 node into multiple I feel will get messy fast, especially when ensuring the header and pointers are correct.
+
+# Session 4
+### 12-2-2026 4:00 PM
+This session I am going to work on node splitting.
+Right now the code prints an error when a node has 19 keys.
+I'll need to replace that error logic so a full node splits on insert.
+
+When a node reaches capacity, its middle (10th) key will move up to the parent.
+The 9 keys before it go in the left node.
+The 9 keys after it and the matching child pointers go in a new node in the next free block.
+If the root is full, it will create a new root with the middle key and update the header's root id.
+The next block id must be incremented for every new node after a split.
+If the children of an internal node move to a new node after a split, their parent id should be updated.
+
+I plan to have the nodes split while traversing the tree for the insertion position.
+That way I only need the parent, the node being split, and the new node in memory. 
+This matches the requirement of only 3 nodes being allowed in memory at once.
+Similar to search, insert will need to follow child pointers down to a leaf.
+Lastly, duplicate keys will need to be checked at each node.
+
+I'll first test the code by inserting a large amount of keys in ascending order, then descending order.
+Then I'll test by inserting in random order.
+I'll perform a search for each order to ensure the keys were inserted correctly.
