@@ -120,3 +120,29 @@ Keeping the header in sync, I imagine, will be the most difficult part.
 
 I'll test the insert command by randomly inserting keys then searching for each of them.
 I'll also insert 19 keys to ensure the 20th returns an error.
+
+### 12-2-2026 3:25 PM
+Everything planned for the session was finished.
+Insertion without splitting works. 
+This means the tree is still only the root node.
+
+Insertion with an empty tree creates a new node in the next free block then updates the header's root id and next block id.
+If the root exists, the insert function iterates through the node to find the correct position.
+Before inserting, it performs two checks.
+First, it checks to see if the key already exists.
+If the key does exist, it overwrites that key's corresponding value with the new value.
+The next check ensures that the node is not full.
+If the node already has 19 keys, it will kill the program and print an error.
+If the function passes those two checks, it will insert in the correct sorted position.
+
+I ran into a small error.
+When implementing the error message for a full node, I accidentally wrote a second "ERROR:" at the beginning, forgetting that my kill function already contained it.
+It didn't affect performance and was a relatively easy fix.
+
+I tested by inserting keys in a random order then searching for them, then checking the file size and the header.
+After that, I tested insertions for duplicate keys, bad inputs, and a full node.
+Everything works as intended.
+
+Next session, I want to implement insertion with splitting.
+I expect this to be even more difficult than session 2.
+Turning 1 node into multiple I feel will get messy fast, especially when ensuring the header and pointers are correct.
