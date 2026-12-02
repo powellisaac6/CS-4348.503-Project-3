@@ -91,3 +91,58 @@ The correct keys/values and errors were given so everything works as intended.
 Next session, I'm going to start implementing insert.
 I think I'll keep it simple and avoid splitting for now.
 Insertion alone should be enough work for a single session.
+
+# Session 3
+### 12-2-2026 1:32 PM
+This session, I'll implement insertion without splitting for now.
+Insert has 2 cases to handle without splitting.
+
+#### Case 1:
+The root id is 0 when the tree is empty, so I'll follow these steps:
+1. Put the first node in block 1
+2. Add the key and value to it
+3. Update the header's root id to 1
+4. Update the next block id to 2
+
+#### Case 2:
+If the root has room, I'll follow these steps:
+1. Read the root
+2. Find the correct sorted area for the key and value and place them there
+3. Write the updated information back to the root
+
+The tree will be at most one node, so I don't have to worry about child pointers for now.
+In the case that the node has 19 keys, I'll print an error.
+I'll replace this error with splitting later on.
+
+I'm not sure what I'll do if a key already exists yet.
+I assume I will just overwrite the matching key with the new value.
+Keeping the header in sync, I imagine, will be the most difficult part.
+
+I'll test the insert command by randomly inserting keys then searching for each of them.
+I'll also insert 19 keys to ensure the 20th returns an error.
+
+### 12-2-2026 3:25 PM
+Everything planned for the session was finished.
+Insertion without splitting works. 
+This means the tree is still only the root node.
+
+Insertion with an empty tree creates a new node in the next free block then updates the header's root id and next block id.
+If the root exists, the insert function iterates through the node to find the correct position.
+Before inserting, it performs two checks.
+First, it checks to see if the key already exists.
+If the key does exist, it overwrites that key's corresponding value with the new value.
+The next check ensures that the node is not full.
+If the node already has 19 keys, it will kill the program and print an error.
+If the function passes those two checks, it will insert in the correct sorted position.
+
+I ran into a small error.
+When implementing the error message for a full node, I accidentally wrote a second "ERROR:" at the beginning, forgetting that my kill function already contained it.
+It didn't affect performance and was a relatively easy fix.
+
+I tested by inserting keys in a random order then searching for them, then checking the file size and the header.
+After that, I tested insertions for duplicate keys, bad inputs, and a full node.
+Everything works as intended.
+
+Next session, I want to implement insertion with splitting.
+I expect this to be even more difficult than session 2.
+Turning 1 node into multiple I feel will get messy fast, especially when ensuring the header and pointers are correct.

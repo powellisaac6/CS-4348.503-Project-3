@@ -43,7 +43,7 @@ def read_header(f):
 
 # Exit system and print error message
 def kill(msg):
-    print(f"error: {msg}", file=sys.stderr)
+    print(f"ERROR: {msg}", file=sys.stderr)
     sys.exit(1)
 
 # B tree node
@@ -143,6 +143,41 @@ def search_tree(f, key):
     # No more nodes to check
     return None
 
+# Insert a key and value into the tree
+def insert_kv(f, key, value):
+    # Read header
+    root_id, next_block_id = read_header(f)
+
+    # Case 1: Tree is empty
+    if root_id == 0:
+        node = Node(next_block_id, 0, [key], [value])       # Create node with block id of 1
+        write_node(f, node)                                 # Save node to index file
+        write_header(f, node.block_id, next_block_id + 1)   # Update header
+        return
+
+    # Case 2: The root has room
+    node = read_node(f, root_id)
+    i = 0
+    while i < len(node.keys) and key > node.keys[i]: # Iterate until correct position has been found
+        i += 1
+
+    # Insert after checks at the bottom of the function
+
+    # If the key exists in the node, overwrite its value
+    if i < len(node.keys) and node.keys[i] == key:
+        node.values[i] = value
+        write_node(f, node)
+        return
+
+    # Node is full, print error and kill
+    if len(node.keys) == MAX_KEYS:
+        kill("Node is full")
+
+    # Otherwise, add key and value in sorted position
+    node.keys.insert(i, key)
+    node.values.insert(i, value)
+    write_node(f, node)
+
 # Creates new index file
 def create(args):
     if len(args) != 1:
@@ -177,9 +212,22 @@ def search(args):
     # Print key and value
     print(f"{result[0]},{result[1]}")
 
+# Validate the insert command
+def insert(args):
+    # Kill if invalid number of arguments
+    if len(args) != 3:
+        kill("usage: py CS-4348.503-Project-3-irp220000.py insert <file> <key> <value>")
+    key = check_key(args[1])    # Validate key
+    value = check_key(args[2])  # Validate value
+
+    # Validate index file and open as f, allow read and write
+    with open_idx(args[0], "r+b") as f:
+        insert_kv(f, key, value)
+
 COMMANDS = {
     "create": create,
-    "search": search
+    "search": search,
+    "insert": insert
 }
 
 def main():
