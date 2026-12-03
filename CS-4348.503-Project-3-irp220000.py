@@ -122,13 +122,13 @@ def search_tree(f, key):
     # Read the header to get the block id of the root
     block_id, _ = read_header(f)
 
-    # Leaf node = 0
+    # block_id = 0 means no node
     # Traverse the tree until the block id is 0
     while block_id != 0:
         # Read current node
         node = read_node(f, block_id)
         
-        # Iterate throught the keys
+        # Start at first key
         i = 0
 
         # Skip any keys less than what we are searching for
@@ -203,6 +203,7 @@ def insert_kv(f, key, value):
         next_block_id += 2
         write_header(f, root_id, next_block_id)
         node = root
+        root = None     # Drop the extra reference so only the nodes in use stay in memory
 
     # Traverse down the tree, splitting any full node in the process
     while True:
@@ -242,8 +243,49 @@ def insert_kv(f, key, value):
 
         # Move down to the child
         node = child
+        new_node = None     # Drop the extra reference so only the nodes in use stay in memory
 
-# Creates new index file
+# Traverse the tree in key order keeping only one node in memory at a time
+def traverse_tree(f):
+    # Read header
+    root_id, _ = read_header(f)
+
+    # Empty tree
+    if root_id == 0:
+        return
+
+    # Begin where the smallest key is (leftmost leaf)
+    node = read_node(f, root_id)
+    while node.children[0] != 0:
+        node = read_node(f, node.children[0])
+    i = 0
+
+    while True:
+        # Get next key and value
+        if i < len(node.keys):
+            yield node.keys[i], node.values[i]
+
+            # Leaf node
+            if node.children[0] == 0:
+                i += 1 # Go to next key
+
+            # Not a leaf
+            else:
+                node = read_node(f, node.children[i + 1]) # Load right child
+                while node.children[0] != 0:
+                    node = read_node(f, node.children[0]) # Traverse down until a leaf is reached
+                i = 0
+
+        # The node is finished, move up to parent
+        else:
+            # Root reached
+            if node.parent == 0:
+                return
+            child_id = node.block_id            # Save block id of node that was just finished
+            node = read_node(f, node.parent)    # Set current node to parent
+            i = node.children.index(child_id)   # Save index of the child that just finished so we know which parent key comes next
+
+# Validate the create command
 def create(args):
     if len(args) != 1:
         kill("usage: py CS-4348.503-Project-3-irp220000.py create <file>")
@@ -289,10 +331,75 @@ def insert(args):
     with open_idx(args[0], "r+b") as f:
         insert_kv(f, key, value)
 
+# Validate the load command
+def load(args):
+    # Kill if invalid number of arguments
+    if len(args) != 2:
+        kill("usage: py CS-4348.503-Project-3-irp220000.py load <file> <csv>")
+
+    # Validate index file and open as f, allow read and write
+    with open_idx(args[0], "r+b") as f:
+        # Kill the program if the csv file doesn't exist
+        if not os.path.isfile(args[1]):
+            kill(f"csv file '{args[1]}' does not exist")
+
+        # Read each pair line by line and insert
+        with open(args[1], "r") as src:
+            for line_num, line in enumerate(src, 1):
+                line = line.strip()
+
+                # Skip blank lines
+                if line == "":
+                    continue
+
+                # Kill if not a key,value pair
+                parts = line.split(",")
+                if len(parts) != 2:
+                    kill(f"line {line_num} of '{args[1]}' is not a key,value pair")
+
+                insert_kv(f, check_key(parts[0].strip()), check_key(parts[1].strip()))
+
+# Validate the print command
+def print_tree(args):
+    # Kill if invalid number of arguments
+    if len(args) != 1:
+        kill("usage: py CS-4348.503-Project-3-irp220000.py print <file>")
+
+    # Validate index file and open as f
+    with open_idx(args[0], "rb") as f:
+        # Print each pair in key order
+        for key, value in traverse_tree(f):
+            print(f"{key},{value}")
+
+# Validate the extract command
+def extract(args):
+    # Kill if invalid number of arguments
+    if len(args) != 2:
+        kill("usage: py CS-4348.503-Project-3-irp220000.py extract <file> <output>")
+
+    # Validate index file and open as f
+    with open_idx(args[0], "rb") as f:
+        try:
+            # Error if the output file already exists so an existing file remains unmodified
+            with open(args[1], "x", newline="\n") as out:
+                # Write each pair in key order
+                for key, value in traverse_tree(f):
+                    out.write(f"{key},{value}\n")
+
+        # Output file already exists
+        except FileExistsError:
+            kill(f"file '{args[1]}' already exists")
+        # Output file can't be created
+        except OSError as e:
+            kill(f"could not create '{args[1]}': {e.strerror}")
+
 COMMANDS = {
     "create": create,
     "search": search,
-    "insert": insert
+    "insert": insert,
+    "load": load,
+    "print": print_tree,
+    "extract": extract
 }
 
 def main():
