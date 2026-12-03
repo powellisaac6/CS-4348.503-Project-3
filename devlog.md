@@ -169,3 +169,27 @@ Lastly, duplicate keys will need to be checked at each node.
 I'll first test the code by inserting a large amount of keys in ascending order, then descending order.
 Then I'll test by inserting in random order.
 I'll perform a search for each order to ensure the keys were inserted correctly.
+
+### 12-2-2026 5:45 PM
+I implemented splitting this session.
+Node splitting was implemented through split_child and set_parent.
+I also rewrote insert_kv.
+Insert now traverses the tree down to a leaf and splits any full node along the way.
+This way there will always be room for the new key.
+A new root is created if the root is full then the header's root id is updated.
+
+The most difficult part for me was making sure the pointers were correct.
+When the children move to a new node upon a node split, their parent id must be updated.
+Instead of loading the children as nodes into memory, only the parent id is written to the block using set_parent.
+This avoids breaking the 3 node rule.
+
+One issue I had was in the parent's child list.
+I originally forgot to remove an extra empty slot after inserting a pointer which left 21 pointers in memory instead of 20.
+
+I inserted 1000 keys in ascending, descending, and random order then searched for every key and verified the tree structure as a test.
+The first test I ran failed due to forgetting to call set_parent for moved children which caused the parent_ids to be wrong.
+When I went back to check the code, I realized that set_parent was written but never called.
+After that was fixed, everything worked.
+
+I'm going to finish next session by implementing load, print, and extract.
+I'm not sure how I'll print yet but I'd imagine I would just print each key and value in key order.

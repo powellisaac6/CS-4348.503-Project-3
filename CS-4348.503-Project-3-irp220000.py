@@ -143,6 +143,42 @@ def search_tree(f, key):
     # No more nodes to check
     return None
 
+# Update the parent id of a block without loading into memory
+def set_parent(f, block_id, parent_id):
+    f.seek(block_id * BLOCK_SIZE + 8)
+    f.write(int_to_big(parent_id))
+
+# Split full child and move middle key up
+def split_child(f, parent, i, child, new_block_id):
+    mid = MAX_KEYS // 2     # Middle key index
+
+    # The 9 keys and values after the middle key go into the new node
+    new_node = Node(new_block_id, parent.block_id, child.keys[mid + 1:], child.values[mid + 1:], child.children[mid + 1:] + [0] * (mid + 1))
+
+    # Middle key and value moves up to the parent
+    # New child added to the parent
+    parent.keys.insert(i, child.keys[mid])
+    parent.values.insert(i, child.values[mid])
+    parent.children.insert(i + 1, new_node.block_id)
+    parent.children.pop()   # Pop the empty slot so there are 20 child pointers
+
+    # The 9 keys and values before the middle key go into the child
+    child.keys = child.keys[:mid]
+    child.values = child.values[:mid]
+    child.children = child.children[:mid + 1] + [0] * (MAX_CHILDREN - mid - 1)
+
+    # Save nodes
+    write_node(f, child)
+    write_node(f, new_node)
+    write_node(f, parent)
+
+    # Update parent ids of children that moved
+    for c in new_node.children:
+        if c != 0:
+            set_parent(f, c, new_node.block_id)
+
+    return new_node
+
 # Insert a key and value into the tree
 def insert_kv(f, key, value):
     # Read header
@@ -155,28 +191,57 @@ def insert_kv(f, key, value):
         write_header(f, node.block_id, next_block_id + 1)   # Update header
         return
 
-    # Case 2: The root has room
+    # Case 2: Tree is not empty, start at the root
     node = read_node(f, root_id)
-    i = 0
-    while i < len(node.keys) and key > node.keys[i]: # Iterate until correct position has been found
-        i += 1
 
-    # Insert after checks at the bottom of the function
-
-    # If the key exists in the node, overwrite its value
-    if i < len(node.keys) and node.keys[i] == key:
-        node.values[i] = value
-        write_node(f, node)
-        return
-
-    # Node is full, print error and kill
+    # Create new root and split the old root if it is full
     if len(node.keys) == MAX_KEYS:
-        kill("Node is full")
+        root = Node(next_block_id, 0, [], [], [node.block_id] + [0] * (MAX_CHILDREN - 1))
+        node.parent = root.block_id
+        split_child(f, root, 0, node, next_block_id + 1)
+        root_id = root.block_id
+        next_block_id += 2
+        write_header(f, root_id, next_block_id)
+        node = root
 
-    # Otherwise, add key and value in sorted position
-    node.keys.insert(i, key)
-    node.values.insert(i, value)
-    write_node(f, node)
+    # Traverse down the tree, splitting any full node in the process
+    while True:
+        i = 0
+        while i < len(node.keys) and key > node.keys[i]: # Iterate until correct position has been found
+            i += 1
+
+        # If the key exists in the node, overwrite its value
+        if i < len(node.keys) and node.keys[i] == key:
+            node.values[i] = value
+            write_node(f, node)
+            return
+
+        # Add key and value in sorted position if leaf node
+        if node.children[0] == 0:
+            node.keys.insert(i, key)
+            node.values.insert(i, value)
+            write_node(f, node)
+            return
+
+        # Read the child if not a leaf
+        child = read_node(f, node.children[i])
+
+        # If child is full, split it first
+        if len(child.keys) == MAX_KEYS:
+            new_node = split_child(f, node, i, child, next_block_id)
+            next_block_id += 1
+            write_header(f, root_id, next_block_id)
+
+            # Middle key moved up, check it before picking a side
+            if key == node.keys[i]:
+                node.values[i] = value
+                write_node(f, node)
+                return
+            if key > node.keys[i]:
+                child = new_node
+
+        # Move down to the child
+        node = child
 
 # Creates new index file
 def create(args):
