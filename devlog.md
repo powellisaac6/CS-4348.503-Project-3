@@ -4,7 +4,7 @@ Before I start session 1, I would like to give my thoughts on the project.
 The project uses a B-tree to store data similarly to a database.
 There are keys and values associated to each entry in the B-tree.
 The key acts as an identifier for the entry while the value is the data meant to be stored.
-test.idx stores everything using 512 byte blocks. 
+The index file stores everything using 512 byte blocks. 
 The block id of the tree's root and the next block to be added to the file are both stored in block 0 (also called the header).
 The header stores the magic number as well.
 The magic number is an 8 byte value located at the top of the index file that indicates the type of file it is.
@@ -217,3 +217,20 @@ The rule could be broken since one node will be held at each recursive step.
 I'll test by loading a large amount of keys into a csv file.
 I'll print and extract them then check if the print and extract results match.
 After that's done, I'll finish up the devlog and the readme file, zip up the file, and make sure everything is committed.
+
+### 12-2-2026 11:21 PM
+I finished load, print, and extract.
+I also created a new function called traverse_tree which traverses the tree in key order.
+The hardest part was figuring out how to only keep one node in memory the whole time.
+I solved this by only keeping one node variable that gets replaced each time a node is read from the file.
+There was a moment where insert_kv held 4 nodes.
+This was because root and new_node both stayed in memory.
+I set both to None to fix it.
+
+I created a 1,000 key csv file and loaded it, then ran the print and extract commands as a test.
+In addition, I inserted 5,000 keys in ascending, descending and random order making a tree with a depth of 4.
+Everything was in the correct order in the end.
+
+This project was beneficial for me in understanding the B-Tree as a data structure.
+In past classes, we spent most of the time learning how they operate, but not really how they can be used in a practical sense.
+Not only was this a good refresher for me, but I also got to learn how they can be used in Operating Systems.
