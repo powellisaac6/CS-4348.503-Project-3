@@ -146,3 +146,50 @@ Everything works as intended.
 Next session, I want to implement insertion with splitting.
 I expect this to be even more difficult than session 2.
 Turning 1 node into multiple I feel will get messy fast, especially when ensuring the header and pointers are correct.
+
+# Session 4
+### 12-2-2026 4:00 PM
+This session I am going to work on node splitting.
+Right now the code prints an error when a node has 19 keys.
+I'll need to replace that error logic so a full node splits on insert.
+
+When a node reaches capacity, its middle (10th) key will move up to the parent.
+The 9 keys before it go in the left node.
+The 9 keys after it and the matching child pointers go in a new node in the next free block.
+If the root is full, it will create a new root with the middle key and update the header's root id.
+The next block id must be incremented for every new node after a split.
+If the children of an internal node move to a new node after a split, their parent id should be updated.
+
+I plan to have the nodes split while traversing the tree for the insertion position.
+That way I only need the parent, the node being split, and the new node in memory. 
+This matches the requirement of only 3 nodes being allowed in memory at once.
+Similar to search, insert will need to follow child pointers down to a leaf.
+Lastly, duplicate keys will need to be checked at each node.
+
+I'll first test the code by inserting a large amount of keys in ascending order, then descending order.
+Then I'll test by inserting in random order.
+I'll perform a search for each order to ensure the keys were inserted correctly.
+
+### 12-2-2026 5:45 PM
+I implemented splitting this session.
+Node splitting was implemented through split_child and set_parent.
+I also rewrote insert_kv.
+Insert now traverses the tree down to a leaf and splits any full node along the way.
+This way there will always be room for the new key.
+A new root is created if the root is full then the header's root id is updated.
+
+The most difficult part for me was making sure the pointers were correct.
+When the children move to a new node upon a node split, their parent id must be updated.
+Instead of loading the children as nodes into memory, only the parent id is written to the block using set_parent.
+This avoids breaking the 3 node rule.
+
+One issue I had was in the parent's child list.
+I originally forgot to remove an extra empty slot after inserting a pointer which left 21 pointers in memory instead of 20.
+
+I inserted 1000 keys in ascending, descending, and random order then searched for every key and verified the tree structure as a test.
+The first test I ran failed due to forgetting to call set_parent for moved children which caused the parent_ids to be wrong.
+When I went back to check the code, I realized that set_parent was written but never called.
+After that was fixed, everything worked.
+
+I'm going to finish next session by implementing load, print, and extract.
+I'm not sure how I'll print yet but I'd imagine I would just print each key and value in key order.
