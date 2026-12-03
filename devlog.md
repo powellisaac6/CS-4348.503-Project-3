@@ -193,3 +193,27 @@ After that was fixed, everything worked.
 
 I'm going to finish next session by implementing load, print, and extract.
 I'm not sure how I'll print yet but I'd imagine I would just print each key and value in key order.
+
+# Session 5
+### 12-2-2026 6:09 PM
+This session, I'm going to finish up the project.
+I'm going to work on the final 3 commands: load, print, and extract.
+
+Every key and value must be in order for print and extract.
+I'll write a traversal function that both functions can use.
+The print format is not really stated.
+I think I'll just print each pair on its own line in key order like how I mentioned at the end of session 4.
+
+Extract outputs to a csv so I'll write to that in the same order.
+To follow the guidelines, I'll have it print an error and kill the program if the csv file already exists, leaving it unmodified.
+
+Lastly, load will read each key, value pair from a csv file and insert them into an index file. 
+I'll have it print an error and kill the program if the csv file does not exist.
+Each line will be validated to prevent a bad line from causing the program to crash.
+
+I'm not sure how I'll be able to maintain the 3 node rule during the traversal.
+The rule could be broken since one node will be held at each recursive step.
+
+I'll test by loading a large amount of keys into a csv file.
+I'll print and extract them then check if the print and extract results match.
+After that's done, I'll finish up the devlog and the readme file, zip up the file, and make sure everything is committed.
